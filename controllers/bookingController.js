@@ -286,42 +286,53 @@ export const getBookedSeatsByTime = async (req, res) => {
 
 export const createBooking = async (req, res) => {
   try {
-    if (req.user.role !== "admin") {
-      return res
-        .status(403)
-        .json({ success: false, message: "Only admins can create bookings." });
+    // ❌ Admin cannot book
+    if (req.user.role === "admin") {
+      return res.status(403).json({
+        success: false,
+        message: "Admins cannot book seats. Only users can book.",
+      });
     }
 
-    const { seat, date, time, userId, amount } = req.body;
-    if (!seat || !date || !time || !userId || !amount) {
-      return res
-        .status(400)
-        .json({ success: false, message: "All fields are required." });
+    const { seat, date, time, amount } = req.body;
+
+    // User ID from token
+    const userId = req.user._id;
+
+    if (!seat || !date || !time || !amount) {
+      return res.status(400).json({
+        success: false,
+        message: "All fields are required.",
+      });
     }
 
     const validTimeSlots = ["09:00-12:00", "12:00-15:00", "15:00-18:00"];
     if (!validTimeSlots.includes(time)) {
-      return res
-        .status(400)
-        .json({ success: false, message: "Invalid time slot." });
+      return res.status(400).json({
+        success: false,
+        message: "Invalid time slot.",
+      });
     }
 
-    // Seat availability
+    // Seat availability check
     const seatBooked = await Booking.findOne({
       seat,
       date,
       time,
       status: "confirmed",
     });
-    if (seatBooked)
-      return res
-        .status(400)
-        .json({ success: false, message: "Seat already booked for this slot." });
 
-    // Active booking for user
+    if (seatBooked) {
+      return res.status(400).json({
+        success: false,
+        message: "Seat already booked for this slot.",
+      });
+    }
+
+    // Check active booking
     const now = new Date();
     const activeBooking = await Booking.findOne({
-      user: new mongoose.Types.ObjectId(userId),
+      user: userId,
       status: { $in: ["pending", "confirmed"] },
       expiresAt: { $gt: now },
     });
@@ -330,26 +341,27 @@ export const createBooking = async (req, res) => {
       return res.status(400).json({
         success: false,
         message:
-          "User already has an active booking. Cannot book another slot until it expires.",
+          "You already have an active booking. Wait until it expires.",
       });
     }
 
-    // Create booking
-    const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // 30 days
+    // Create booking for user
+    const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+
     const newBooking = await Booking.create({
       seat,
       date,
       time,
-      user: new mongoose.Types.ObjectId(userId),
+      user: userId,
       amount,
       status: "pending",
       expiresAt,
     });
 
-    // --- CREATE NOTIFICATION ---
+    // Notification
     await Notification.create({
-      title: "New Booking Created",
-      message: `Booking for seat "${seat}" on ${date} (${time}) has been created.`,
+      title: "Your Booking is Created",
+      message: `Seat "${seat}" booked for ${date} (${time})`,
       type: "booking",
       user: userId,
     });
@@ -364,6 +376,7 @@ export const createBooking = async (req, res) => {
     res.status(500).json({ success: false, message: "Server error." });
   }
 };
+
 
 export const updateBookingStatus = async (req, res) => {
   try {

@@ -4,8 +4,9 @@ import {
   getAllGalleries,
   getGalleryById,
   deleteGallery,
+  updateGallery,
 } from "../controllers/galleryController.js";
-import { adminOnly,authMiddleware } from "../middleware/authMiddleware.js";
+import { adminOnly, authMiddleware } from "../middleware/authMiddleware.js";
 import { uploadGalleryImages } from "../middleware/uploadGalleryImages.js";
 
 const router = express.Router();
@@ -22,6 +23,15 @@ router.post(
   uploadGalleryImages,
   createGallery
 );
+
+router.put(
+  "/:id",
+  authMiddleware,
+  adminOnly,
+  uploadGalleryImages, // accepts fields mainImage (1) and images (many)
+  updateGallery
+);
+
 router.delete("/:id", authMiddleware, adminOnly, deleteGallery);
 
 export default router;

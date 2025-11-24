@@ -4,7 +4,8 @@ import { authMiddleware, adminOnly } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
-router.post("/", authMiddleware,adminOnly, createBooking);
+router.post("/", authMiddleware, createBooking);
+
 router.get("/", authMiddleware, getBookings);
 router.get("/booked-seats", authMiddleware, getBookedSeatsByTime);
 

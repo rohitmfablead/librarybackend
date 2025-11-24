@@ -16,6 +16,7 @@ import featuresRoutes from "./routes/featuresRoutes.js";
 import testimonialRoutes from "./routes/testimonialRoutes.js";
 import libraryMainRoutes from "./routes/libraryMainRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
+import cartRoutes from "./routes/cartRoutes.js";
 
 dotenv.config();
 const app = express();
@@ -37,7 +38,7 @@ app.use("/api/features", featuresRoutes);
 app.use("/api/testimonials", testimonialRoutes);
 app.use("/api/librarymain", libraryMainRoutes);
 app.use("/api/notifications", notificationRoutes);
-
+app.use("/api/cart", cartRoutes);
 
 // MongoDB
 mongoose.connect(process.env.MONGO_URI)
