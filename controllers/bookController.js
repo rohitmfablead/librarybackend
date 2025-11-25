@@ -16,6 +16,7 @@ export const getBooks = async (req, res) => {
       images: b.images ? b.images.map((img) => `${BASE_URL}${img}`) : [],
       likesCount: b.likes.length,
       dislikesCount: b.dislikes.length,
+      price: b.price || 0, // Add price field
     }));
 
     console.log(booksWithFullURL);
@@ -39,6 +40,7 @@ export const getBookById = async (req, res) => {
       images: book.images ? book.images.map((img) => `${BASE_URL}${img}`) : [],
       likesCount: book.likes.length,
       dislikesCount: book.dislikes.length,
+      price: book.price || 0, // Add price field
       isLiked: userId
         ? book.likes.some((id) => id.toString() === userId)
           ? 1
@@ -70,6 +72,11 @@ export const addBook = async (req, res) => {
         bookData.coverImage = imagePaths[0];
     }
 
+    // Add price field to bookData if provided
+    if (bookData.price !== undefined) {
+      bookData.price = Number(bookData.price);
+    }
+
     const book = new Book(bookData);
     const savedBook = await book.save();
 
@@ -88,6 +95,7 @@ export const addBook = async (req, res) => {
       images: savedBook.images
         ? savedBook.images.map((img) => `${BASE_URL}${img}`)
         : [],
+      price: savedBook.price || 0, // Add price field
     };
 
     res.status(201).json(bookWithFullURL);
@@ -107,6 +115,11 @@ export const updateBook = async (req, res) => {
       bookData.images = imagePaths;
       if (!bookData.coverImage && files.length > 0)
         bookData.coverImage = imagePaths[0];
+    }
+
+    // Add price field to bookData if provided
+    if (bookData.price !== undefined) {
+      bookData.price = Number(bookData.price);
     }
 
     const updatedBook = await Book.findByIdAndUpdate(req.params.id, bookData, {
@@ -130,6 +143,7 @@ export const updateBook = async (req, res) => {
       images: updatedBook.images
         ? updatedBook.images.map((img) => `${BASE_URL}${img}`)
         : [],
+      price: updatedBook.price || 0, // Add price field
     };
 
     res.json(bookWithFullURL);
@@ -311,6 +325,7 @@ export const getAllLikesDislikes = async (req, res) => {
         isLiked: userId ? (likesSet.has(userId) ? 1 : 0) : 0,
         isDisliked: userId ? (dislikesSet.has(userId) ? 1 : 0) : 0,
         coverImage: b.coverImage ? `${BASE_URL}${b.coverImage}` : "",
+        price: b.price || 0, // Add price field
       };
     });
 
@@ -370,6 +385,7 @@ export const getBookLikesDislikesDetail = async (req, res) => {
         dislikesCount: dislikes.length,
         likes,
         dislikes,
+        price: book.price || 0, // Add price field
       },
     });
   } catch (err) {

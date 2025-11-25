@@ -21,6 +21,7 @@ const orderSchema = new mongoose.Schema({
     country: String,
     phone: String,
   },
+  paymentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Payment' },
   paymentStatus: { type: String, enum: ['pending','paid','failed'], default: 'pending' },
   orderStatus: { type: String, enum: ['created','processing','shipped','delivered','cancelled'], default: 'created' },
   createdAt: { type: Date, default: Date.now },

@@ -234,3 +234,137 @@ export const expireOldPayments = () => {
     console.log("✅ Expired old payments checked and updated");
   });
 };
+
+// POST /api/payments/process - Process payment for an order
+export const processPayment = async (req, res) => {
+  try {
+    const { orderId, paymentMethod = 'cod' } = req.body;
+    const userId = req.user.id;
+    
+    // Find the order
+    const order = await Order.findById(orderId);
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Order not found' });
+    }
+    
+    // Check if user is authorized to process payment for this order
+    if (order.user.toString() !== userId) {
+      return res.status(403).json({ success: false, message: 'Not authorized to process payment for this order' });
+    }
+    
+    // Check if order already has a payment
+    if (order.paymentId) {
+      const existingPayment = await Payment.findById(order.paymentId);
+      if (existingPayment && existingPayment.status === 'paid') {
+        return res.status(400).json({ success: false, message: 'Payment already processed for this order' });
+      }
+    }
+    
+    let payment;
+    
+    // If order already has a payment record, update it
+    if (order.paymentId) {
+      payment = await Payment.findById(order.paymentId);
+      payment.method = paymentMethod;
+      payment.status = paymentMethod === 'cod' ? 'pending' : 'pending';
+    } else {
+      // Create new payment record
+      payment = new Payment({
+        userId,
+        orderId,
+        amount: order.totalAmount,
+        method: paymentMethod,
+        status: paymentMethod === 'cod' ? 'pending' : 'pending'
+      });
+      await payment.save();
+      
+      // Update order with payment ID
+      order.paymentId = payment._id;
+    }
+    
+    // Update payment status based on method
+    if (paymentMethod === 'online') {
+      // Simulate online payment processing
+      // In a real application, you would integrate with a payment gateway here
+      payment.status = 'paid';
+      order.paymentStatus = 'paid';
+      
+      // Create notification for successful payment
+      await Notification.create({ 
+        title: 'Payment Successful', 
+        message: `Payment of ${order.totalAmount} processed successfully for order ${order._id}.`, 
+        type: 'payment', 
+        user: userId,
+        relatedId: order._id
+      });
+    } else if (paymentMethod === 'cod') {
+      payment.status = 'pending';
+      order.paymentStatus = 'pending';
+      
+      // Create notification for COD order
+      await Notification.create({ 
+        title: 'Cash on Delivery', 
+        message: `Order ${order._id} will be paid via Cash on Delivery.`, 
+        type: 'payment', 
+        user: userId,
+        relatedId: order._id
+      });
+    }
+    
+    await payment.save();
+    await order.save();
+    
+    res.status(200).json({ 
+      success: true, 
+      message: 'Payment processed successfully', 
+      payment,
+      order 
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// PUT /api/payments/:id/status - Update payment status (admin only)
+export const updatePaymentStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body; // paid, failed, pending
+    const isAdmin = req.user.role === 'admin';
+    
+    if (!isAdmin) {
+      return res.status(403).json({ success: false, message: 'Not authorized' });
+    }
+    
+    const payment = await Payment.findById(id);
+    if (!payment) {
+      return res.status(404).json({ success: false, message: 'Payment not found' });
+    }
+    
+    // Update payment status
+    payment.status = status;
+    await payment.save();
+    
+    // Update related order if exists
+    if (payment.orderId) {
+      const order = await Order.findById(payment.orderId);
+      if (order) {
+        order.paymentStatus = status;
+        await order.save();
+        
+        // Create notification
+        await Notification.create({ 
+          title: 'Payment Status Updated', 
+          message: `Payment status for order ${order._id} has been updated to ${status}.`, 
+          type: 'payment', 
+          user: order.user,
+          relatedId: order._id
+        });
+      }
+    }
+    
+    res.status(200).json({ success: true, message: 'Payment status updated', payment });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};

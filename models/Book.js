@@ -14,7 +14,9 @@ const bookSchema = new mongoose.Schema({
   coverImage: String,
   images: [String],
   available: { type: Boolean, default: true },
-
+  // Add price field
+  price: { type: Number, default: 0 },
+  
   // ⭐ NEW FIELDS
   likes: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
   dislikes: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],

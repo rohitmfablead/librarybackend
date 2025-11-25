@@ -6,6 +6,8 @@ import {
   updatePayment,
   deletePayment,
   getPaymentSummary,
+  processPayment,
+  updatePaymentStatus
 } from "../controllers/paymentController.js";
 import { authMiddleware, adminOnly } from "../middleware/authMiddleware.js";
 
@@ -18,6 +20,10 @@ router.use(authMiddleware);
 router.post("/", adminOnly, createPayment);
 router.put("/:id", adminOnly, updatePayment);
 router.delete("/:id", adminOnly, deletePayment);
+router.put("/:id/status", adminOnly, updatePaymentStatus);
+
+// User routes
+router.post("/process", processPayment);
 
 // Open routes for viewing
 router.get("/", getPayments);
